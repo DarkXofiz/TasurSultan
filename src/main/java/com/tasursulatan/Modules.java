@@ -26,7 +26,7 @@ public class Modules {
         });
         ALL.add(new Module("Step", "Movement") {
             @Override public void tick(MinecraftClient mc) {
-                mc.player.setStepHeight(1.0f);
+                mc.player.setStepHeight(Extras.allowed(mc) ? 1.0f : 0.6f);
             }
             @Override public void disable(MinecraftClient mc) {
                 if (mc.player != null) mc.player.setStepHeight(0.6f);

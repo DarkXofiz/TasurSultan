@@ -21,6 +21,7 @@ public class Client implements ClientModInitializer {
             for (Module m : Modules.ALL) if (m.enabled) m.tick(mc);
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
+            AuraMark.render(ctx);
             for (Module m : Modules.ALL) {
                 if (m instanceof Phycs cape) cape.render(ctx);
                 if (m instanceof EntityBoxes boxes) boxes.render(ctx);

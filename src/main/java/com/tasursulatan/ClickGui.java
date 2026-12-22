@@ -22,6 +22,17 @@ public class ClickGui extends Screen {
         return Modules.ALL.stream().filter(m -> m.category.equals(tab)
                 && m.name.toLowerCase().contains(search.toLowerCase())).toList();
     }
+    private record Row(Module m, Setting s, boolean bind) {}
+    private static final java.util.Set<Module> expanded = new java.util.HashSet<>();
+    private List<Row> rows(String tab) {
+        List<Row> rows = new java.util.ArrayList<>();
+        for (Module m : list(tab)) {
+            rows.add(new Row(m, null, false));
+            if (!expanded.contains(m)) continue;
+            for (Setting set : m.settings) rows.add(new Row(m, set, false));
+        }
+        return rows;
+    }
     private int pulse(int offset) {
         float k = 0.75f + 0.25f * MathHelper.sin((System.currentTimeMillis() % 100000) / 300f + offset);
         int t = THEMES[Config.theme];
@@ -33,8 +44,6 @@ public class ClickGui extends Screen {
             if (editing && m instanceof HudModule h && h.enabled && client.player != null) h.draw(c, client);
         String[] labels = {editing ? "Menüye dön" : "HUD düzenle", "Profil " + Config.profile, "Tema", "Kopyala", "Yapıştır"};
         for (int i = 0; i < labels.length; i++) button(c, i, labels[i], mx, my);
-        if (binding != null)
-            c.drawCenteredTextWithShadow(textRenderer, binding.name + ": bir tuşa bas (DEL siler)", width / 2, height - 30, 0xFFFFFF55);
         Notify.draw(c, client);
         if (editing) {
             c.drawCenteredTextWithShadow(textRenderer, "Sürükle: taşı | Tekerlek: boyut | Sağ tık: renk", width / 2, height / 2, 0xFFFFFFFF);
@@ -57,15 +66,22 @@ public class ClickGui extends Screen {
             c.drawCenteredTextWithShadow(textRenderer, TABS[i], x + w / 2, y + 4, 0xFFFFFFFF);
             y += 16;
             c.enableScissor(x, y, x + w, height - 22);
-            int rowY = y - (i == 3 ? scroll : 0);
-            for (Module m : mods) {
+            int rowY = y - scroll;
+            for (Row row : rows(TABS[i])) {
+                Module m = row.m();
                 boolean hover = mx >= x && mx < x + w && my >= rowY && my < rowY + ROW && my >= y;
-                c.fill(x, rowY, x + w, rowY + ROW, hover ? 0xF02A2A2A : 0xE0101010);
-                if (m.enabled) {
-                    c.fillGradient(x, rowY, x + w, rowY + ROW, 0x90000000 | THEMES[Config.theme], 0x30000000 | THEMES[Config.theme]);
-                    c.fill(x, rowY, x + 2, rowY + ROW, pulse(i));
+                c.fill(x, rowY, x + w, rowY + ROW, hover ? 0xF02A2A2A : row.s() == null && !row.bind() ? 0xE0101010 : 0xE01C0A0E);
+                String label;
+                if (row.s() != null) label = row.s().label();
+                else if (row.bind()) label = binding == m ? "Tuşa bas..." : "Tuş: " + (m.key > 0
+                        ? net.minecraft.client.util.InputUtil.fromKeyCode(m.key, 0).getLocalizedText().getString() : "yok");
+                else {
+                    label = m.name + (expanded.contains(m) ? "  -" : "  +");
+                    if (m.enabled) c.fillGradient(x, rowY, x + w, rowY + ROW, 0x90000000 | THEMES[Config.theme], 0x30000000 | THEMES[Config.theme]);
                 }
-                c.drawTextWithShadow(textRenderer, m.key > 0 ? m.name + " •" : m.name, x + (hover ? 8 : 6), rowY + 3, m.enabled ? 0xFFFFFFFF : 0xFF999999);
+                boolean child = row.s() != null || row.bind();
+                if (child) c.fill(x + 2, rowY, x + 3, rowY + ROW, pulse(i));
+                c.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label, w - 8), x + (child ? 7 : 4), rowY + 3, child ? 0xFFCCCCCC : 0xFFFFFFFF);
                 rowY += ROW;
             }
             c.disableScissor();
@@ -106,18 +122,23 @@ public class ClickGui extends Screen {
         if (my < TOP || my >= height - 22) return false;
         for (int i = 0; i < TABS.length; i++) {
             if (mx < left(i) || mx >= left(i) + panel()) continue;
-            List<Module> mods = list(TABS[i]);
-            int row = (int) Math.floor((my - TOP + (i == 3 ? scroll : 0)) / ROW);
-            if (row >= 0 && row < mods.size()) {
-                if (button == 1) binding = mods.get(row);
-                else mods.get(row).toggle(client);
+            List<Row> rows = rows(TABS[i]);
+            int index = (int) Math.floor((my - TOP + scroll) / ROW);
+            if (index >= 0 && index < rows.size()) {
+                Row row = rows.get(index);
+                if (row.s() != null) row.s().cycle(button == 1 ? -1 : 1);
+                else if (row.bind()) binding = row.m();
+                else if (button == 1) { if (!expanded.remove(row.m())) expanded.add(row.m()); }
+                else row.m().toggle(client);
             }
             return true;
         }
         return false;
     }
     private void scrollBy(double amount) {
-        int max = Math.max(0, list("HUD").size() * ROW - (height - TOP - 22));
+        int most = 0;
+        for (String t : TABS) most = Math.max(most, rows(t).size());
+        int max = Math.max(0, most * ROW - (height - TOP - 22));
         scroll = (int) Math.max(0, Math.min(max, scroll + amount));
     }
     @Override public boolean mouseScrolled(double mx, double my, double amount) {

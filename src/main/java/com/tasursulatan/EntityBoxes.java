@@ -3,12 +3,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
 import net.minecraft.entity.*;
-/** Boxes around mobs and items, visible through walls. Works on every server. */
+/** Boxes around mobs and items. Singleplayer only, hidden behind walls. */
 public class EntityBoxes extends Module {
     public EntityBoxes() { super("EntityBoxes", "Render"); }
     public void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!enabled || mc.player == null || ctx.consumers() == null) return;
+        if (!enabled || mc.player == null || !Extras.allowed(mc) || ctx.consumers() == null) return;
         var cam = ctx.camera().getPos();
         VertexConsumer v = ctx.consumers().getBuffer(RenderLayer.getLines());
         for (Entity e : ctx.world().getEntities()) {

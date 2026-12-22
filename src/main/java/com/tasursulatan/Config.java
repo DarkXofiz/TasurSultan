@@ -15,6 +15,7 @@ public class Config {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);
             o.addProperty("key", m.key);
+            for (Setting s : m.settings) o.addProperty("s_" + s.name, s.value);
             if (m instanceof HudModule h) {
                 o.addProperty("x", h.x); o.addProperty("y", h.y);
                 o.addProperty("color", h.color); o.addProperty("scale", h.scale);
@@ -33,7 +34,9 @@ public class Config {
                 boolean on = o.has("enabled") && o.get("enabled").getAsBoolean();
                 if (m.enabled && !on) m.disable(MinecraftClient.getInstance());
                 m.enabled = on;
-                m.key = o.has("key") ? o.get("key").getAsInt() : -1;
+                m.key = -1; // key binding removed from the menu
+                for (Setting s : m.settings)
+                    if (o.has("s_" + s.name)) s.value = Math.max(s.min, Math.min(s.max, o.get("s_" + s.name).getAsFloat()));
                 if (m instanceof HudModule h) {
                     if (o.has("x")) h.x = o.get("x").getAsInt();
                     if (o.has("y")) h.y = o.get("y").getAsInt();
