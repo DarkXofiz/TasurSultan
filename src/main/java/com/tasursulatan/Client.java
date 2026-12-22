@@ -13,6 +13,11 @@ public class Client implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) mc.setScreen(new ClickGui());
             if (mc.player == null || mc.world == null) return;
+            for (Module m : Modules.ALL) {
+                boolean down = m.key > 0 && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow().getHandle(), m.key);
+                if (down && !m.held && mc.currentScreen == null) { m.toggle(mc); Config.save(); }
+                m.held = down;
+            }
             for (Module m : Modules.ALL) if (m.enabled) m.tick(mc);
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
@@ -26,6 +31,7 @@ public class Client implements ClientModInitializer {
             Cps.update(mc);
             if (mc.player == null || mc.options.hudHidden || mc.currentScreen instanceof ClickGui) return;
             for (Module m : Modules.ALL) if (m instanceof HudModule h && h.enabled) h.draw(c, mc);
+            Notify.draw(c, mc);
         });
     }
 }

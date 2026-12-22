@@ -24,20 +24,15 @@ public class Modules {
                 if (mc.player != null) mc.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
             }
         });
-        // Training aura: singleplayer only, hostile mobs only
-        ALL.add(new Module("TrainingAura", "Combat") {
+        ALL.add(new Module("Step", "Movement") {
             @Override public void tick(MinecraftClient mc) {
-                if (!mc.isInSingleplayer() || mc.currentScreen != null || mc.player.getAttackCooldownProgress(0.5f) < 1f) return;
-                Entity best = null; double dist = 3.0 * 3.0;
-                for (Entity e : mc.world.getEntities()) {
-                    if (!(e instanceof HostileEntity h) || !h.isAlive() || !mc.player.canSee(e)) continue;
-                    double d = mc.player.squaredDistanceTo(e);
-                    double look = mc.player.getRotationVec(1f).dotProduct(e.getBoundingBox().getCenter().subtract(mc.player.getEyePos()).normalize());
-                    if (d < dist && look > 0.5) { best = e; dist = d; }
-                }
-                if (best != null) { mc.interactionManager.attackEntity(mc.player, best); mc.player.swingHand(Hand.MAIN_HAND); }
+                mc.player.setStepHeight(1.0f);
+            }
+            @Override public void disable(MinecraftClient mc) {
+                if (mc.player != null) mc.player.setStepHeight(0.6f);
             }
         });
+        ALL.addAll(Extras.create());
         ALL.add(new HudModule("FPS", 4, 4, mc -> "FPS: " + mc.getCurrentFps()));
         ALL.add(new HudModule("XYZ", 4, 16, mc -> String.format("XYZ: %.1f %.1f %.1f", mc.player.getX(), mc.player.getY(), mc.player.getZ())));
         ALL.add(new HudModule("Direction", 4, 28, mc -> "Yön: " + mc.player.getHorizontalFacing().asString()));
