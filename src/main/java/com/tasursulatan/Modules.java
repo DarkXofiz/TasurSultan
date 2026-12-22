@@ -76,6 +76,7 @@ public class Modules {
             return b.toString();
         }));
         ALL.add(new Phycs());
+        ALL.add(new AirEffects());
         ALL.add(new HudModule("TargetHUD", 4, 136, mc -> mc.targetedEntity instanceof LivingEntity t
                 ? String.format("%s  Can: %.1f  %.1f m", t.getName().getString(), t.getHealth(), mc.player.distanceTo(t))
                 : "Hedef: -"));
@@ -99,5 +100,6 @@ public class Modules {
             }
             @Override public void disable(MinecraftClient mc) { mark = null; }
         });
+        ALL.add(new Weather());
     }
 }

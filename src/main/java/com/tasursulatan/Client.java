@@ -24,6 +24,7 @@ public class Client implements ClientModInitializer {
             AuraMark.render(ctx);
             for (Module m : Modules.ALL) {
                 if (m instanceof Phycs cape) cape.render(ctx);
+                if (m instanceof AirEffects air) air.render(ctx);
                 if (m instanceof EntityBoxes boxes) boxes.render(ctx);
             }
         });
